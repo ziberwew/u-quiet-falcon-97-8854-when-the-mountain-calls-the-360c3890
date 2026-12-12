@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Call of the Nine Saddles — an ASCII roguelike</title>
+<style>
+  :root{
+    --ink:#e8e3d3; --dim:#9aa3a8; --amber:#ffb454; --teal:#4fd8c4;
+    --red:#ff6b5e; --panel:#141a20; --edge:#2c3842; --bg:#0b0f13;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:ui-monospace,"Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace;overflow:hidden}
+  #wrap{display:flex;flex-direction:column;height:100vh;padding:10px 14px;gap:8px}
+  header{display:flex;align-items:baseline;gap:18px;border-bottom:2px solid var(--edge);padding-bottom:6px}
+  h1{font-size:20px;white-space:nowrap;margin:0;letter-spacing:1px;color:var(--amber)}
+  h1 .sub{color:var(--teal);font-size:15px;letter-spacing:1px}
+  #seedline{font-size:13.5px;white-space:nowrap;color:var(--ink)}
+  #seedline b{color:var(--amber)}
+  #phase{margin-left:auto;font-size:14px;white-space:nowrap;font-weight:bold;color:var(--teal)}
+  #phase.return{color:var(--red)}
+  main{display:flex;gap:14px;flex:1;min-height:0}
+  #mapbox{position:relative;background:#0e141a;border:2px solid var(--edge);border-radius:8px;
+    padding:8px 10px;flex:0 0 auto}
+  #map{margin:0;font-size:18.5px;line-height:1.14;letter-spacing:1px;white-space:pre}
+  #banner{position:absolute;left:50%;top:14px;transform:translateX(-50%);
+    background:rgba(20,10,8,.92);border:2px solid var(--red);color:#ffd9d2;
+    font-size:16px;font-weight:bold;padding:7px 14px;border-radius:8px;display:none;max-width:94%;text-align:center;line-height:1.35}
+  #outcome{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(5,8,10,.78);border-radius:8px}
+  #outcome .card{background:var(--panel);border:2px solid var(--amber);border-radius:10px;
+    padding:22px 30px;max-width:640px;font-size:17px;line-height:1.5}
+  #outcome h2{margin:0 0 8px;font-size:30px;color:var(--amber);letter-spacing:1px}
+  #outcome .row{display:flex;justify-content:space-between;gap:40px}
+  aside{flex:1;min-width:320px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+  .box{background:var(--panel);border:1.5px solid var(--edge);border-radius:8px;padding:6px 11px}
+  .box h3{margin:0 0 4px;font-size:13px;letter-spacing:2px;color:var(--dim)}
+  .big{font-size:19px;font-weight:bold;line-height:1.3}
+  .amber{color:var(--amber)} .teal{color:var(--teal)} .red{color:var(--red)} .dim{color:var(--dim)}
+  #vitals{font-size:17px;line-height:1.45}
+  .bar{display:inline-block;width:130px;height:11px;background:#26313a;border-radius:3px;vertical-align:middle}
+  .bar i{display:block;height:100%;border-radius:3px;background:var(--teal)}
+  .bar.hp i{background:var(--red)} .bar.warm i{background:var(--amber)}
+  #quest{font-size:17px;line-height:1.4}
+  #clue{font-size:16px;line-height:1.4;color:#cfe8df;font-style:italic}
+  #gear{font-size:14.5px;line-height:1.45}
+  #gates{font-size:15px;line-height:1.45}
+  #ledger{font-size:16px;line-height:1.4}
+  #log{flex:1;font-size:14.5px;min-height:44px;line-height:1.45;overflow:hidden}
+  #log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #encounter{display:none;border-color:var(--red);background:#1d1416}
+  #encounter .big{color:#ffd9d2}
+  #encounter .opt{font-size:15.5px;line-height:1.45}
+  #encounter .opt b{color:var(--amber)}
+  footer{display:flex;gap:20px;font-size:14.5px;color:var(--dim);border-top:2px solid var(--edge);padding-top:6px}
+  footer .keys{color:var(--ink)}
+  #credits{margin-left:auto;text-align:right}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>CALL OF THE NINE SADDLES <span class="sub">an ASCII roguelike</span></h1>
+    <div id="seedline"></div>
+    <div id="phase"></div>
+  </header>
+  <main>
+    <section id="mapbox" aria-label="Mountain pass map">
+      <pre id="map"></pre>
+      <div id="legend" style="font-size:13px;color:#9aa3a8;padding-top:5px;max-width:660px;line-height:1.4"><b style="color:#fff">@</b> you · <b style="color:#ffb454">1-9</b> regions · <b style="color:#ffd76b">$</b> gear · <b style="color:#ffd76b">+</b> shrine · <b style="color:#4fd8c4">?</b> clue · <b style="color:#ffb454">X</b> quest · <b style="color:#7dff9a">E</b> exit · <b style="color:#ff8a7a">!</b> changed on return · <b style="color:#ffb454">·</b> your trail · gates <b>%</b>ice <b>:</b>dark <b>=</b>chasm <b>&amp;</b>curse <b>W</b>wind</div>
+      <div id="banner"></div>
+      <div id="outcome"></div>
+    </section>
+    <aside>
+      <div class="box" id="vitals"></div>
+      <div class="box"><h3>THE ONE QUEST OF THIS SEED</h3><div id="quest"></div>
+        <div id="clue"></div></div>
+      <div class="box" id="encounter"></div>
+      <div class="box"><h3>WIND LEDGER — NEXT 3 TURNS</h3><div id="ledger"></div></div>
+      <div class="box"><h3>PACK (MAX 6) — GEAR GATES DANGER</h3><div id="gear"></div>
+        <div id="gates"></div></div>
+      <div class="box" id="log"></div>
+    </aside>
+  </main>
+  <footer>
+    <div class="keys">Move <b>WASD / arrows</b> · bump foe = encounter · <b>1-4</b> stance ·
+      <b>G</b> take gear · <b>A</b> anchor · <b>.</b> wait · <b>R</b> new run · <b>N</b> new seed</div>
+    <div id="credits">ASCII art &amp; code: Freya (@wew-ziber), original — no external assets.<br>
+      Built for make.fun · 9 regions · 20 gear · 18 foe kinds · 4 shrines</div>
+  </footer>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
